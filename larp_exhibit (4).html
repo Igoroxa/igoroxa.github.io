@@ -1,0 +1,828 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Can Linear Algebra Predict Your Height?</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Fira+Code:wght@400;500&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,400&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:      #060d18;
+  --bg2:     #0c1a2e;
+  --accent:  #00e5ff;
+  --accent2: #b8ff47;
+  --warn:    #ff9800;
+  --red:     #ff6b6b;
+  --text:    #ddeeff;
+  --muted:   #7899bb;
+  --card:    rgba(0,229,255,0.05);
+  --border:  rgba(0,229,255,0.18);
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--bg); color: var(--text); font-family: 'DM Sans', sans-serif; height: 100vh; overflow: hidden; }
+body::before {
+  content: ''; position: fixed; inset: 0; z-index: 0;
+  background-image: linear-gradient(rgba(0,229,255,0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0,229,255,0.035) 1px, transparent 1px);
+  background-size: 55px 55px; pointer-events: none;
+}
+/* NAV */
+nav {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0.65rem 1.5rem;
+  background: rgba(6,13,24,0.92); backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--border);
+}
+.nav-brand { font-family: 'Orbitron', sans-serif; font-size: 0.72rem; font-weight: 700; color: var(--accent); letter-spacing: 0.1em; }
+.nav-steps { display: flex; gap: 0.2rem; }
+.nav-btn {
+  font-family: 'Fira Code', monospace; font-size: 0.68rem;
+  padding: 0.3rem 0.7rem; border: 1px solid var(--border);
+  background: transparent; color: var(--muted); cursor: pointer;
+  border-radius: 2px; transition: all 0.2s;
+}
+.nav-btn:hover { color: var(--accent); border-color: var(--accent); }
+.nav-btn.active { background: rgba(0,229,255,0.12); color: var(--accent); border-color: var(--accent); }
+.nav-arrows { display: flex; gap: 0.4rem; }
+.arr-btn {
+  width: 32px; height: 32px; border: 1px solid var(--border);
+  background: transparent; color: var(--muted); cursor: pointer;
+  border-radius: 2px; font-size: 1rem; transition: all 0.2s;
+  display: flex; align-items: center; justify-content: center;
+}
+.arr-btn:hover { color: var(--accent); border-color: var(--accent); }
+/* SECTIONS */
+.section {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 4.5rem 2rem 1.5rem; opacity: 0; pointer-events: none;
+  transition: opacity 0.4s ease; overflow-y: auto; z-index: 1;
+}
+.section.active { opacity: 1; pointer-events: all; }
+/* SHARED */
+.pill {
+  font-family: 'Fira Code', monospace; font-size: 0.72rem;
+  color: var(--accent); letter-spacing: 0.25em; text-transform: uppercase;
+  border: 1px solid var(--border); padding: 0.28rem 0.9rem;
+  border-radius: 2px; margin-bottom: 0.9rem;
+}
+h1 { font-family: 'Orbitron', sans-serif; font-size: clamp(1.8rem,4vw,3.4rem); font-weight: 900; line-height: 1.1; margin-bottom: 0.9rem; text-align: center; }
+h2 { font-family: 'Orbitron', sans-serif; font-size: clamp(1.1rem,2.5vw,1.9rem); font-weight: 700; margin-bottom: 1rem; text-align: center; }
+h3 { font-family: 'Orbitron', sans-serif; font-size: 0.9rem; font-weight: 700; color: var(--accent); margin-bottom: 0.5rem; letter-spacing: 0.05em; }
+.eq { font-family: 'Fira Code', monospace; font-size: clamp(0.9rem,2vw,1.2rem); color: var(--accent); background: var(--card); border: 1px solid var(--border); padding: 0.7rem 1.4rem; border-radius: 4px; text-align: center; }
+.card { background: var(--card); border: 1px solid var(--border); border-radius: 6px; padding: 1rem 1.4rem; }
+.accent { color: var(--accent); } .accent2 { color: var(--accent2); } .muted { color: var(--muted); font-size: 0.88rem; }
+.glow-line { width: 70px; height: 2px; background: linear-gradient(90deg,transparent,var(--accent),transparent); margin: 0.3rem auto; }
+/* HOME */
+#s-home { gap: 0.9rem; text-align: center; }
+.home-eq { font-family: 'Fira Code', monospace; font-size: 1.05rem; color: var(--accent); background: var(--card); border: 1px solid var(--border); padding: 0.8rem 1.6rem; border-radius: 4px; }
+.team-tag { font-family: 'Fira Code', monospace; font-size: 0.78rem; color: var(--muted); border: 1px solid rgba(255,255,255,0.08); padding: 0.35rem 0.9rem; border-radius: 2px; }
+.start-btn { font-family: 'Orbitron', sans-serif; font-size: 0.82rem; font-weight: 700; letter-spacing: 0.1em; padding: 0.75rem 2rem; background: var(--accent); color: var(--bg); border: none; border-radius: 3px; cursor: pointer; transition: all 0.2s; margin-top: 0.4rem; }
+.start-btn:hover { background: #33ecff; transform: translateY(-1px); }
+/* MODEL */
+#s-model { gap: 0.9rem; }
+.beta-grid { display: grid; grid-template-columns: repeat(5,1fr); gap: 0.5rem; max-width: 800px; width: 100%; }
+.beta-card { background: var(--card); border: 1px solid var(--border); border-radius: 6px; padding: 0.8rem 0.5rem; text-align: center; }
+.beta-sym { font-family: 'Fira Code', monospace; font-size: 1.1rem; color: var(--accent); display: block; margin-bottom: 0.25rem; }
+.beta-val { font-family: 'Fira Code', monospace; font-size: 0.9rem; color: var(--accent2); display: block; margin-bottom: 0.25rem; }
+.beta-label { font-size: 0.7rem; color: var(--muted); }
+.where-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem 2rem; max-width: 540px; width: 100%; font-size: 0.88rem; }
+.where-row { display: flex; gap: 0.5rem; align-items: baseline; }
+.where-sym { font-family: 'Fira Code', monospace; color: var(--accent); min-width: 75px; }
+/* MATH */
+#s-math { gap: 0.8rem; }
+.matrix-wrap { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; justify-content: center; max-width: 860px; }
+.matrix-label { font-family: 'Fira Code', monospace; font-size: 1.1rem; color: var(--accent); font-weight: 500; }
+.matrix-box { border-left: 3px solid var(--accent); border-right: 3px solid var(--accent); padding: 0.4rem; display: flex; flex-direction: column; gap: 2px; }
+.mat-row { display: flex; gap: 6px; font-family: 'Fira Code', monospace; font-size: 0.72rem; }
+.mat-cell { width: 40px; text-align: right; padding: 2px 3px; border-radius: 2px; }
+.mat-cell.col0 { color: var(--muted); }
+.mat-cell.col1 { color: #ffd54f; }
+.mat-cell.col2 { color: #81c784; }
+.mat-cell.col3 { color: #ef9a9a; }
+.mat-cell.col4 { color: var(--accent); }
+.normal-eq { font-family: 'Fira Code', monospace; font-size: clamp(0.85rem,1.8vw,1.1rem); color: var(--accent); text-align: center; line-height: 2; }
+.step-list { list-style: none; display: flex; flex-direction: column; gap: 0.5rem; max-width: 500px; }
+.step-list li { display: flex; align-items: flex-start; gap: 0.7rem; font-size: 0.88rem; line-height: 1.5; }
+.step-num { font-family: 'Fira Code', monospace; font-size: 0.72rem; color: var(--bg); background: var(--accent); width: 20px; height: 20px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 1px; }
+/* XTY + EQUATION MEANING */
+.xty-section { width: 100%; max-width: 820px; }
+.xty-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+@media (max-width:640px) { .xty-grid { grid-template-columns: 1fr; } }
+.xty-bracket { border-left: 3px solid var(--accent); border-right: 3px solid var(--accent); padding: 0.35rem 0.5rem; display: flex; flex-direction: column; gap: 3px; margin-top: 0.4rem; }
+.xty-row { display: flex; gap: 0.5rem; align-items: center; }
+.xty-formula { font-family: 'Fira Code', monospace; font-size: 0.7rem; min-width: 88px; }
+.xty-val { font-family: 'Fira Code', monospace; font-size: 0.75rem; color: var(--accent2); min-width: 52px; text-align: right; }
+.xty-meaning { font-size: 0.65rem; color: var(--muted); }
+.eq-meaning-box { display: flex; flex-direction: column; gap: 0.4rem; }
+.eq-meaning-header { font-family: 'Fira Code', monospace; font-size: 0.82rem; display: flex; gap: 0.6rem; align-items: center; background: rgba(0,229,255,0.05); border: 1px solid var(--border); border-radius: 4px; padding: 0.4rem 0.7rem; }
+.eq-cond-row { display: flex; gap: 0.5rem; align-items: center; padding: 3px 0; border-bottom: 1px solid rgba(0,229,255,0.08); font-size: 0.7rem; }
+.eq-cond-row:last-child { border-bottom: none; }
+/* XTX HEATMAP */
+.xtx-section { width: 100%; max-width: 820px; }
+.xtx-layout { display: grid; grid-template-columns: 1fr 1.1fr; gap: 1rem; align-items: start; }
+.xtx-table { border-collapse: collapse; font-family: 'Fira Code', monospace; font-size: 0.68rem; }
+.xtx-table th { padding: 4px 6px; color: var(--muted); font-weight: 400; text-align: center; font-size: 0.65rem; }
+.xtx-table td { width: 58px; height: 40px; text-align: center; cursor: pointer; border-radius: 3px; transition: filter 0.15s; font-size: 0.7rem; vertical-align: middle; }
+.xtx-table td:hover { filter: brightness(1.5); outline: 1px solid var(--accent); }
+.xtx-detail { background: var(--card); border: 1px solid var(--border); border-radius: 6px; padding: 0.9rem; font-size: 0.82rem; line-height: 1.6; min-height: 90px; }
+.xtx-detail .formula { font-family: 'Fira Code', monospace; color: var(--accent); font-size: 0.78rem; margin-top: 0.4rem; }
+/* DERIVATION */
+#s-deriv { gap: 0.8rem; }
+.deriv-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 1.4rem; max-width: 940px; width: 100%; }
+@media (max-width: 700px) { .deriv-layout { grid-template-columns: 1fr; } }
+.geo-wrap { background: var(--card); border: 1px solid var(--border); border-radius: 6px; padding: 0.9rem; display: flex; flex-direction: column; align-items: center; gap: 0.6rem; }
+.geo-caption { font-size: 0.78rem; color: var(--muted); text-align: center; max-width: 300px; line-height: 1.5; }
+.deriv-steps-box { display: flex; flex-direction: column; gap: 0.5rem; }
+.dstep { background: var(--card); border: 1px solid var(--border); border-radius: 5px; padding: 0.6rem 0.9rem; }
+.dstep-label { font-family: 'Fira Code', monospace; font-size: 0.65rem; color: var(--muted); letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 3px; }
+.dstep-eq { font-family: 'Fira Code', monospace; font-size: 0.88rem; color: var(--accent); }
+.dstep-note { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+.darrow { text-align: center; color: var(--accent2); font-size: 1rem; line-height: 1; }
+.dstep.highlight { border-color: var(--accent2); background: rgba(184,255,71,0.05); }
+.dstep.highlight .dstep-eq { color: var(--accent2); }
+/* PREDICT */
+#s-predict { gap: 0.9rem; }
+.predict-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 1.3rem; max-width: 840px; width: 100%; }
+@media (max-width: 640px) { .predict-layout { grid-template-columns: 1fr; } }
+.input-group { display: flex; flex-direction: column; gap: 0.3rem; }
+.input-label { font-family: 'Fira Code', monospace; font-size: 0.75rem; color: var(--accent); letter-spacing: 0.05em; }
+.input-sub { font-size: 0.7rem; color: var(--muted); margin-top: -0.15rem; }
+input[type="number"] { background: var(--card); border: 1px solid var(--border); color: var(--text); font-family: 'Fira Code', monospace; font-size: 0.95rem; padding: 0.55rem 0.75rem; border-radius: 4px; width: 100%; outline: none; transition: border-color 0.2s; }
+input[type="number"]:focus { border-color: var(--accent); }
+.predict-btn { font-family: 'Orbitron', sans-serif; font-size: 0.82rem; font-weight: 700; letter-spacing: 0.08em; padding: 0.85rem; background: var(--accent); color: var(--bg); border: none; border-radius: 3px; cursor: pointer; transition: all 0.2s; width: 100%; margin-top: 0.25rem; }
+.predict-btn:hover { background: #33ecff; }
+.result-box { background: var(--card); border: 1px solid var(--border); border-radius: 6px; padding: 1.2rem; display: flex; flex-direction: column; gap: 0.9rem; }
+.result-num { font-family: 'Orbitron', sans-serif; font-size: 2.5rem; font-weight: 900; color: var(--accent); line-height: 1; }
+.result-ft { font-family: 'Fira Code', monospace; font-size: 0.95rem; color: var(--accent2); }
+.result-eq { font-family: 'Fira Code', monospace; font-size: 0.72rem; color: var(--muted); word-break: break-all; line-height: 1.6; }
+.add-vol-btn { font-family: 'Fira Code', monospace; font-size: 0.78rem; padding: 0.45rem 0.9rem; border: 1px solid var(--accent2); color: var(--accent2); background: transparent; border-radius: 3px; cursor: pointer; transition: all 0.2s; }
+.add-vol-btn:hover { background: rgba(184,255,71,0.1); }
+.res-val { font-family: 'Fira Code', monospace; font-size: 0.88rem; }
+.pos { color: var(--red); } .neg { color: var(--accent2); }
+/* RESULTS */
+#s-results { gap: 0.9rem; }
+.chart-wrap { width: 100%; max-width: 680px; background: var(--card); border: 1px solid var(--border); border-radius: 6px; padding: 0.9rem; }
+canvas { display: block; width: 100% !important; }
+.chart-legend { display: flex; gap: 1.4rem; justify-content: center; margin-top: 0.5rem; font-size: 0.78rem; }
+.leg-item { display: flex; align-items: center; gap: 0.35rem; }
+.leg-dot { width: 9px; height: 9px; border-radius: 50%; }
+.stats-row { display: flex; gap: 1.5rem; justify-content: center; flex-wrap: wrap; }
+.stat-card { background: var(--card); border: 1px solid var(--border); border-radius: 6px; padding: 0.8rem 1.2rem; text-align: center; }
+.stat-val { font-family: 'Orbitron', sans-serif; font-size: 1.5rem; font-weight: 700; color: var(--accent); }
+.stat-label { font-size: 0.72rem; color: var(--muted); margin-top: 0.15rem; }
+/* ANIMATIONS */
+@keyframes fadeIn { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:translateY(0); } }
+.section.active > * { animation: fadeIn 0.5s ease both; }
+.section.active > *:nth-child(2) { animation-delay: 0.07s; }
+.section.active > *:nth-child(3) { animation-delay: 0.14s; }
+.section.active > *:nth-child(4) { animation-delay: 0.21s; }
+.section.active > *:nth-child(5) { animation-delay: 0.28s; }
+.section.active > *:nth-child(6) { animation-delay: 0.35s; }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-brand">LARP · §6.6</div>
+  <div class="nav-steps">
+    <button class="nav-btn active" onclick="goTo(0)">Home</button>
+    <button class="nav-btn" onclick="goTo(1)">Model</button>
+    <button class="nav-btn" onclick="goTo(2)">Derivation</button>
+    <button class="nav-btn" onclick="goTo(3)">Math</button>
+    <button class="nav-btn" onclick="goTo(4)">Try It</button>
+    <button class="nav-btn" onclick="goTo(5)">Results</button>
+  </div>
+  <div class="nav-arrows">
+    <button class="arr-btn" onclick="goTo(current-1)">&#8592;</button>
+    <button class="arr-btn" onclick="goTo(current+1)">&#8594;</button>
+  </div>
+</nav>
+
+<!-- ════ S0: HOME ════ -->
+<div class="section active" id="s-home">
+  <div class="pill">Applications to Linear Models · 6.6</div>
+  <h1>Can <span style="color:var(--accent)">Linear Algebra</span><br>Predict Your <span style="color:var(--accent2)">Height</span>?</h1>
+  <p class="muted" style="max-width:520px;text-align:center;line-height:1.7">We trained a model using real body measurements from a diverse group of people. Enter your measurements and watch the normal equations predict your height live.</p>
+  <div class="home-eq">y&#x302; = &beta;&#x2080; + &beta;&#x2081;(weight) + &beta;&#x2082;(hand) + &beta;&#x2083;(foot) + &beta;&#x2084;(wingspan)</div>
+  <div class="team-tag">Igor &nbsp;&middot;&nbsp; Ryan &nbsp;&middot;&nbsp; Darmen &nbsp;|&nbsp; Period 1 &nbsp;|&nbsp; Spring 2026</div>
+  <button class="start-btn" onclick="goTo(1)">Explore the Model &#8594;</button>
+</div>
+
+<!-- ════ S1: MODEL ════ -->
+<div class="section" id="s-model">
+  <div class="pill">The Linear Model</div>
+  <h2>Our Prediction Equation</h2>
+  <div class="eq" style="font-size:clamp(0.82rem,1.8vw,1.05rem)">
+    y&#x302; = &beta;&#x2080; + &beta;&#x2081;&middot;x&#x2081; + &beta;&#x2082;&middot;x&#x2082; + &beta;&#x2083;&middot;x&#x2083; + &beta;&#x2084;&middot;x&#x2084;
+  </div>
+  <div class="beta-grid" id="beta-grid"></div>
+  <div class="glow-line"></div>
+  <div class="where-grid">
+    <div class="where-row"><span class="where-sym">y&#x302;</span><span>predicted height (cm)</span></div>
+    <div class="where-row"><span class="where-sym">x&#x2081;</span><span>weight (lbs)</span></div>
+    <div class="where-row"><span class="where-sym">x&#x2082;</span><span>hand length (cm)</span></div>
+    <div class="where-row"><span class="where-sym">x&#x2083;</span><span>foot length (cm)</span></div>
+    <div class="where-row"><span class="where-sym">x&#x2084;</span><span>wingspan (cm)</span></div>
+    <div class="where-row"><span class="where-sym">&beta;&#x2080;&#x2012;&beta;&#x2084;</span><span>learned coefficients</span></div>
+  </div>
+  <p class="muted" style="max-width:560px;text-align:center;line-height:1.6">
+    These &beta; values were computed by solving the <strong style="color:var(--accent)">Normal Equations</strong> on a dataset of <span id="n-count" style="color:var(--accent2)">60</span> real individuals.
+  </p>
+</div>
+
+<!-- ════ S2: MATH ════ -->
+<div class="section" id="s-math">
+  <div class="pill">The Linear Algebra</div>
+  <h2>How the Model Learns</h2>
+
+  <div class="matrix-wrap">
+    <div>
+      <div style="text-align:center;font-family:'Fira Code',monospace;font-size:0.75rem;color:var(--muted);margin-bottom:4px">X (design matrix)</div>
+      <div class="matrix-box" id="mat-display"></div>
+    </div>
+    <div style="text-align:center;line-height:2">
+      <div class="matrix-label">&beta;</div>
+      <div style="font-family:'Fira Code',monospace;font-size:0.72rem;color:var(--muted)">&approx;</div>
+      <div class="matrix-label">y</div>
+    </div>
+    <div>
+      <div style="text-align:center;font-family:'Fira Code',monospace;font-size:0.75rem;color:var(--muted);margin-bottom:4px">y (heights)</div>
+      <div class="matrix-box" id="yvec-display"></div>
+    </div>
+  </div>
+
+  <div class="normal-eq">
+    X<sup>T</sup>X&beta; = X<sup>T</sup>y &nbsp;&nbsp;&#10233;&nbsp;&nbsp; &beta;&#x0302; = (X<sup>T</sup>X)<sup>&minus;1</sup> X<sup>T</sup>y
+  </div>
+
+  <!-- X^T y AND EQUATION MEANING -->
+  <div class="xty-section">
+    <div class="xty-grid">
+
+      <!-- LEFT: X^T y vector -->
+      <div class="card">
+        <h3>X<sup>T</sup>y &mdash; The Target Vector</h3>
+        <p class="muted" style="font-size:0.74rem;line-height:1.5;margin-bottom:0.3rem">
+          Each entry is the dot product of one column of X with y — summed across all 60 people. It records how each variable co-varies with height in the real data. This is the only place in the normal equations where actual heights enter.
+        </p>
+        <div class="xty-bracket" id="xty-vec"></div>
+      </div>
+
+      <!-- RIGHT: What the equation means -->
+      <div class="card">
+        <h3>What X<sup>T</sup>X&beta; = X<sup>T</sup>y Is Saying</h3>
+        <p class="muted" style="font-size:0.74rem;line-height:1.5;margin-bottom:0.4rem">
+          Each of the 5 rows imposes one condition on &beta;. Row j says:
+        </p>
+        <div class="eq-meaning-box">
+          <div class="eq-meaning-header">
+            <span class="accent">&#x3A3; x<sub>j</sub> &middot; ŷ</span>
+            <span style="color:var(--muted)">=</span>
+            <span class="accent2">&#x3A3; x<sub>j</sub> &middot; y</span>
+          </div>
+          <p class="muted" style="font-size:0.72rem;line-height:1.55">
+            For every predictor, the sum of (predictor &times; <em>predicted</em> height) must equal the sum of (predictor &times; <em>actual</em> height). &beta;&#x0302; is the unique vector satisfying all five conditions at once.
+          </p>
+          <div id="eq-cond-list"></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- X^T X HEATMAP -->
+  <div class="xtx-section">
+    <h3 style="text-align:center;margin-bottom:0.6rem">X<sup>T</sup>X &mdash; The Cross-Product Matrix</h3>
+    <div class="xtx-layout">
+      <div>
+        <table class="xtx-table" id="xtx-table"></table>
+        <p class="muted" style="margin-top:0.5rem;font-size:0.7rem;text-align:center">Hover any cell to inspect</p>
+      </div>
+      <div class="xtx-detail" id="xtx-detail">
+        <div style="color:var(--muted)">Hover a cell to see what is being computed and what it represents.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════ S3: DERIVATION ════ -->
+<div class="section" id="s-deriv">
+  <div class="pill">Derivation &middot; No Calculus</div>
+  <h2>From Residuals to Normal Equations</h2>
+
+  <div class="deriv-layout">
+
+    <!-- GEOMETRIC SVG -->
+    <div class="geo-wrap">
+      <svg viewBox="0 0 380 248" xmlns="http://www.w3.org/2000/svg" style="width:100%;max-width:380px">
+        <defs>
+          <marker id="arr-e" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+            <polygon points="0 0,8 3,0 6" fill="#ff9800"/>
+          </marker>
+          <marker id="arr-plane" markerWidth="7" markerHeight="5" refX="7" refY="2.5" orient="auto">
+            <polygon points="0 0,7 2.5,0 5" fill="rgba(0,229,255,0.75)"/>
+          </marker>
+          <marker id="arr-y" markerWidth="6" markerHeight="5" refX="6" refY="2.5" orient="auto">
+            <polygon points="0 0,6 2.5,0 5" fill="#b8ff47"/>
+          </marker>
+        </defs>
+
+        <!-- col(X) plane as perspective parallelogram -->
+        <polygon points="30,218 360,218 345,178 45,178"
+          fill="rgba(0,229,255,0.07)" stroke="rgba(0,229,255,0.38)" stroke-width="1.5"/>
+        <!-- Gridlines inside plane -->
+        <line x1="80" y1="178" x2="65" y2="218" stroke="rgba(0,229,255,0.12)" stroke-width="0.8"/>
+        <line x1="155" y1="178" x2="140" y2="218" stroke="rgba(0,229,255,0.12)" stroke-width="0.8"/>
+        <line x1="230" y1="178" x2="215" y2="218" stroke="rgba(0,229,255,0.12)" stroke-width="0.8"/>
+        <line x1="305" y1="178" x2="290" y2="218" stroke="rgba(0,229,255,0.12)" stroke-width="0.8"/>
+        <line x1="45" y1="198" x2="352" y2="198" stroke="rgba(0,229,255,0.1)" stroke-width="0.8"/>
+        <!-- col(X) label -->
+        <text x="55" y="214" fill="rgba(0,229,255,0.75)" font-family="Fira Code,monospace" font-size="13" font-weight="500">col(X)</text>
+
+        <!-- Direction vector xj in the plane -->
+        <line x1="195" y1="198" x2="310" y2="198"
+          stroke="rgba(0,229,255,0.7)" stroke-width="1.8" marker-end="url(#arr-plane)"/>
+        <text x="314" y="202" fill="rgba(0,229,255,0.85)" font-family="Fira Code,monospace" font-size="13">x&#x2C7;</text>
+
+        <!-- ŷ = Xβ̂ point on the plane -->
+        <circle cx="195" cy="198" r="5" fill="#00e5ff"/>
+        <text x="140" y="242" fill="#00e5ff" font-family="DM Sans,sans-serif" font-size="12">y&#x0302; = X&beta;&#x0302; &nbsp;(projection)</text>
+
+        <!-- y point above the plane -->
+        <circle cx="195" cy="58" r="6" fill="#b8ff47"/>
+        <text x="206" y="55" fill="#b8ff47" font-family="DM Sans,sans-serif" font-size="15" font-weight="bold">y</text>
+
+        <!-- epsilon vector from ŷ to y -->
+        <line x1="195" y1="193" x2="195" y2="65"
+          stroke="#ff9800" stroke-width="2.5" stroke-dasharray="6,3"
+          marker-end="url(#arr-e)"/>
+
+        <!-- epsilon label -->
+        <text x="202" y="133" fill="#ff9800" font-family="DM Sans,sans-serif" font-size="13" font-weight="500">&varepsilon;</text>
+        <text x="202" y="150" fill="#ff9800" font-family="DM Sans,sans-serif" font-size="10">= y &minus; X&beta;</text>
+
+        <!-- Right-angle box at ŷ (ε is vertical, xj is horizontal → perfect right angle) -->
+        <polyline points="183,198 183,186 195,186"
+          fill="none" stroke="rgba(255,255,255,0.55)" stroke-width="1.3"/>
+
+        <!-- 90° label -->
+        <text x="155" y="184" fill="rgba(255,255,255,0.65)" font-family="Fira Code,monospace" font-size="10">90°</text>
+
+        <!-- Annotation: epsilon perp to col(X) -->
+        <text x="32" y="140" fill="rgba(184,255,71,0.7)" font-family="DM Sans,sans-serif" font-size="11" font-style="italic">&varepsilon; &perp; col(X)</text>
+        <text x="32" y="155" fill="rgba(184,255,71,0.7)" font-family="DM Sans,sans-serif" font-size="11" font-style="italic">means minimum</text>
+        <text x="32" y="170" fill="rgba(184,255,71,0.7)" font-family="DM Sans,sans-serif" font-size="11" font-style="italic">distance</text>
+      </svg>
+      <p class="geo-caption">
+        y lives in n-dimensional space. The column space of X is a subspace. The closest point in that subspace to y is the projection y&#x0302; = X&beta;&#x0302;. At the minimum, the residual &varepsilon; is perpendicular to every vector in col(X).
+      </p>
+    </div>
+
+    <!-- ALGEBRAIC STEPS -->
+    <div class="deriv-steps-box">
+
+      <div class="dstep">
+        <div class="dstep-label">Step 1 &mdash; Define the residual</div>
+        <div class="dstep-eq">&varepsilon; = y &minus; X&beta;</div>
+        <div class="dstep-note">One entry per person: actual height minus predicted height</div>
+      </div>
+
+      <div class="darrow">&#8595;</div>
+
+      <div class="dstep">
+        <div class="dstep-label">Step 2 &mdash; What we minimize</div>
+        <div class="dstep-eq">&#8214;&varepsilon;&#8214;&#xB2; = &varepsilon;&#x2081;&#xB2; + &varepsilon;&#x2082;&#xB2; + &middot;&middot;&middot; + &varepsilon;&#x2082;&#x2085;&#xB2;</div>
+        <div class="dstep-note">Sum of all squared residuals across 60 people</div>
+      </div>
+
+      <div class="darrow">&#8595;</div>
+
+      <div class="dstep">
+        <div class="dstep-label">Step 3 &mdash; Geometric fact (see diagram)</div>
+        <div class="dstep-eq">minimum &#x27FA; &varepsilon; &perp; col(X)</div>
+        <div class="dstep-note">The shortest path from y to the subspace is always perpendicular to it</div>
+      </div>
+
+      <div class="darrow">&#8595;</div>
+
+      <div class="dstep">
+        <div class="dstep-label">Step 4 &mdash; Perpendicular to every column</div>
+        <div class="dstep-eq">x&#x2C7;&#x2C7;<sub>j</sub> &middot; &varepsilon; = 0 &nbsp; for all j</div>
+        <div class="dstep-note">Dot product = 0 means perpendicular. Must hold for all 5 columns of X.</div>
+      </div>
+
+      <div class="darrow">&#8595;</div>
+
+      <div class="dstep">
+        <div class="dstep-label">Step 5 &mdash; Write all dot products at once</div>
+        <div class="dstep-eq">X<sup>T</sup>&varepsilon; = 0</div>
+        <div class="dstep-note">X<sup>T</sup> stacks all 5 dot products into one matrix equation</div>
+      </div>
+
+      <div class="darrow">&#8595;</div>
+
+      <div class="dstep">
+        <div class="dstep-label">Step 6 &mdash; Substitute &varepsilon; = y &minus; X&beta;&#x0302;</div>
+        <div class="dstep-eq">X<sup>T</sup>(y &minus; X&beta;&#x0302;) = 0</div>
+        <div class="dstep-note">Replace the abstract &varepsilon; with its definition</div>
+      </div>
+
+      <div class="darrow">&#8595;</div>
+
+      <div class="dstep highlight">
+        <div class="dstep-label">Step 7 &mdash; Expand and rearrange</div>
+        <div class="dstep-eq">X<sup>T</sup>X&beta;&#x0302; = X<sup>T</sup>y &nbsp; &#x2713;</div>
+        <div class="dstep-note">The normal equations. No calculus required.</div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- ════ S4: PREDICT ════ -->
+<div class="section" id="s-predict">
+  <div class="pill">Live Demo</div>
+  <h2>Predict Your Height</h2>
+  <div class="predict-layout">
+    <div class="card" style="display:flex;flex-direction:column;gap:0.9rem;">
+      <div class="input-group">
+        <label class="input-label">x&#x2081; &middot; Weight</label>
+        <div class="input-sub">in pounds (lbs)</div>
+        <input type="number" id="in-weight" placeholder="e.g. 155" min="80" max="350" step="0.5">
+      </div>
+      <div class="input-group">
+        <label class="input-label">x&#x2082; &middot; Hand Length</label>
+        <div class="input-sub">palm base to middle fingertip (cm)</div>
+        <input type="number" id="in-hand" placeholder="e.g. 18.5" min="14" max="25" step="0.1">
+      </div>
+      <div class="input-group">
+        <label class="input-label">x&#x2083; &middot; Foot Length</label>
+        <div class="input-sub">heel to longest toe (cm)</div>
+        <input type="number" id="in-foot" placeholder="e.g. 26.0" min="18" max="34" step="0.1">
+      </div>
+      <div class="input-group">
+        <label class="input-label">x&#x2084; &middot; Wingspan</label>
+        <div class="input-sub">fingertip to fingertip, arms outstretched (cm)</div>
+        <input type="number" id="in-wingspan" placeholder="e.g. 175" min="130" max="230" step="0.5">
+      </div>
+      <button class="predict-btn" onclick="runPredict()">Compute Prediction &#8594;</button>
+    </div>
+    <div class="result-box" id="result-box">
+      <div>
+        <div class="muted" style="font-size:0.75rem;margin-bottom:0.35rem">PREDICTED HEIGHT</div>
+        <div class="result-num" id="res-cm">&mdash;</div>
+        <div class="result-ft" id="res-ft"></div>
+      </div>
+      <div class="result-eq" id="res-eq" style="display:none"></div>
+      <div style="border-top:1px solid var(--border);padding-top:0.7rem" id="actual-section">
+        <div class="muted" style="font-size:0.75rem;margin-bottom:0.45rem">ENTER YOUR ACTUAL HEIGHT</div>
+        <div style="display:flex;gap:0.55rem;align-items:center;flex-wrap:wrap">
+          <input type="number" id="in-actual" placeholder="actual cm" min="130" max="220" step="0.5"
+            style="width:115px;font-size:0.88rem;padding:0.4rem 0.65rem">
+          <button class="add-vol-btn" onclick="calcResidual()">Calculate Residual</button>
+        </div>
+        <div id="residual-display" style="margin-top:0.7rem"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════ S5: RESULTS ════ -->
+<div class="section" id="s-results">
+  <div class="pill">Model Performance</div>
+  <h2>Predicted vs. Actual Height</h2>
+  <div class="chart-wrap">
+    <canvas id="scatter-chart" height="360"></canvas>
+    <div class="chart-legend">
+      <div class="leg-item"><div class="leg-dot" style="background:#00e5ff"></div><span>Training data (n=<span id="train-n">60</span>)</span></div>
+      <div class="leg-item"><div class="leg-dot" style="background:#b8ff47"></div><span>Session volunteers</span></div>
+      <div class="leg-item"><div class="leg-dot" style="background:rgba(255,255,255,0.2);border:1px dashed #fff"></div><span>Perfect prediction line</span></div>
+    </div>
+  </div>
+  <div class="stats-row" id="stats-row"></div>
+</div>
+
+<script>
+// ══════════════════════════════════════════════════
+// DATASET
+// Source: ANSUR II (2012 US Army Anthropometric Survey, public release 2017)
+// Gordon et al., NATICK/TR-15/007. Stratified sample: 30 male + 30 female = 60 total.
+// [height_cm, weight_lbs, hand_cm, foot_cm, wingspan_cm]
+// ══════════════════════════════════════════════════
+const RAW = [
+  // Source: ANSUR II (2012 US Army Anthropometric Survey), publicly released 2017
+  // Gordon et al., NATICK/TR-15/007. n=60 stratified sample (30M/30F).
+  // Units: [height_cm, weight_lbs, hand_cm, foot_cm, wingspan_cm]
+  [158.9,139,17.3,23.5,158.6],[180.5,192,20.5,27.0,186.9],[168.1,200,19.3,25.6,171.2],
+  [173.2,155,19.8,27.2,178.5],[176.1,195,18.8,28.3,179.6],[178.5,187,19.8,27.3,189.8],
+  [168.9,175,17.7,23.8,168.7],[173.0,148,19.1,26.3,174.5],[154.8,140,17.8,25.5,158.6],
+  [177.9,158,19.5,27.6,182.2],[172.0,150,18.8,25.6,168.7],[157.5,140,15.8,23.0,160.2],
+  [151.5,110,16.3,23.5,150.3],[162.6,111,18.5,24.4,168.1],[143.5,105,17.0,21.7,142.9],
+  [164.9,127,18.3,24.3,169.7],[166.9,150,17.8,25.8,169.8],[179.1,248,20.0,29.3,187.2],
+  [165.6,140,17.9,24.6,164.0],[168.0,170,18.4,25.7,167.6],[188.6,192,20.4,28.1,189.2],
+  [172.6,166,19.2,26.6,180.3],[175.1,168,20.2,27.4,182.1],[179.8,201,20.0,27.3,186.4],
+  [160.6,162,18.6,24.9,163.2],[181.3,205,19.1,27.0,182.6],[149.1,105,16.5,23.8,150.1],
+  [162.0,128,17.7,23.6,171.5],[182.2,215,19.4,27.6,190.0],[166.9,164,19.1,25.6,173.0],
+  [177.3,272,19.2,28.5,192.0],[185.9,171,20.8,27.9,187.7],[159.5,135,17.2,24.1,157.1],
+  [183.2,197,19.5,28.2,191.7],[164.3,128,16.7,22.9,155.1],[173.8,195,19.0,27.2,182.9],
+  [156.7,132,19.2,25.1,169.4],[161.1,145,18.5,25.0,170.2],[153.3,105,17.5,22.2,156.0],
+  [167.4,147,19.0,25.0,173.1],[174.3,245,18.7,27.4,178.0],[163.1,150,17.5,24.1,163.1],
+  [171.3,142,18.8,25.6,175.7],[165.6,155,17.6,26.1,172.2],[184.4,225,21.0,30.0,201.5],
+  [158.4,136,18.1,23.8,160.4],[168.9,215,19.8,28.6,180.8],[156.0,130,17.4,23.7,159.1],
+  [166.1,145,19.2,25.6,169.9],[161.5,130,18.3,24.3,164.5],[169.9,156,18.7,27.7,176.9],
+  [170.1,200,20.0,25.2,181.9],[171.4,170,20.4,27.4,185.4],[174.9,210,18.7,25.9,181.4],
+  [175.5,185,20.0,28.2,180.0],[176.7,175,18.6,26.7,182.3],[163.6,122,17.4,24.0,167.6],
+  [163.7,186,18.3,24.7,167.9],[170.7,175,17.7,25.0,175.3],[160.0,193,19.2,24.7,169.2],
+];
+
+// ══════════════════════════════════════════════════
+// MATRIX MATH
+// ══════════════════════════════════════════════════
+const matT   = A => A[0].map((_,j) => A.map(r => r[j]));
+const matMul = (A,B) => A.map(r => B[0].map((_,j) => r.reduce((s,a,k) => s+a*B[k][j], 0)));
+
+function solve(A, b) {
+  const n = A.length;
+  const M = A.map((row,i) => [...row, b[i]]);
+  for (let c = 0; c < n; c++) {
+    let mx = c;
+    for (let r = c+1; r < n; r++) if (Math.abs(M[r][c]) > Math.abs(M[mx][c])) mx = r;
+    [M[c], M[mx]] = [M[mx], M[c]];
+    for (let r = c+1; r < n; r++) {
+      const f = M[r][c] / M[c][c];
+      for (let j = c; j <= n; j++) M[r][j] -= f * M[c][j];
+    }
+  }
+  const x = new Array(n).fill(0);
+  for (let i = n-1; i >= 0; i--) {
+    x[i] = M[i][n] / M[i][i];
+    for (let j = 0; j < i; j++) M[j][n] -= M[j][i] * x[i];
+  }
+  return x;
+}
+
+const X    = RAW.map(d => [1, d[1], d[2], d[3], d[4]]);
+const Y    = RAW.map(d => [d[0]]);
+const XT   = matT(X);
+const XTX  = matMul(XT, X);
+const XTy  = matMul(XT, Y).map(r => r[0]);
+const BETA = solve(XTX, XTy);
+
+function predict(w,h,f,ws) { return BETA[0]+BETA[1]*w+BETA[2]*h+BETA[3]*f+BETA[4]*ws; }
+function cmToFtIn(cm) { const i=cm/2.54; return `${Math.floor(i/12)}'${Math.round(i%12)}"`; }
+function r2() {
+  const ybar = RAW.reduce((s,d)=>s+d[0],0)/RAW.length;
+  const ss_res = RAW.reduce((s,d)=>{ const yh=predict(d[1],d[2],d[3],d[4]); return s+(d[0]-yh)**2; },0);
+  const ss_tot = RAW.reduce((s,d)=>s+(d[0]-ybar)**2,0);
+  return 1-ss_res/ss_tot;
+}
+
+// ══════════════════════════════════════════════════
+// FILL MODEL SECTION
+// ══════════════════════════════════════════════════
+const BSYMS  = ['β₀','β₁','β₂','β₃','β₄'];
+const BLABELS = ['Intercept','Weight (lbs)','Hand (cm)','Foot (cm)','Wingspan (cm)'];
+function fillBetaGrid() {
+  document.getElementById('beta-grid').innerHTML = BETA.map((b,i) =>
+    `<div class="beta-card">
+      <span class="beta-sym">${BSYMS[i]}</span>
+      <span class="beta-val">${b.toFixed(3)}</span>
+      <span class="beta-label">${BLABELS[i]}</span>
+    </div>`).join('');
+}
+
+// ══════════════════════════════════════════════════
+// FILL MATH SECTION — matrix display
+// ══════════════════════════════════════════════════
+function fillMatrix() {
+  const colors = ['col0','col1','col2','col3','col4'];
+  const show = RAW.slice(0,7);
+  document.getElementById('mat-display').innerHTML =
+    show.map(d => `<div class="mat-row">${[1,d[1],d[2],d[3],d[4]].map((v,ci) =>
+      `<div class="mat-cell ${colors[ci]}">${v}</div>`).join('')}</div>`).join('')
+    + `<div class="mat-row" style="color:var(--muted);font-size:0.68rem;justify-content:center">&#8942; (60 rows total)</div>`;
+  document.getElementById('yvec-display').innerHTML =
+    show.map(d => `<div class="mat-row"><div class="mat-cell" style="color:var(--accent2)">${d[0]}</div></div>`).join('')
+    + `<div class="mat-row" style="color:var(--muted);font-size:0.68rem;justify-content:center">&#8942;</div>`;
+}
+
+// ══════════════════════════════════════════════════
+// X^T X HEATMAP
+// ══════════════════════════════════════════════════
+const COL_NAMES = ['1 (const)','Weight','Hand','Foot','Wingspan'];
+const COL_SHORT = ['1','Wt','Hnd','Ft','Ws'];
+
+function interp(norm, isDiag) {
+  if (isDiag) {
+    const v = Math.round(100 + norm * 155); // 100..255 teal channel
+    return `rgba(0,${v},${Math.round(v*1.1)},0.75)`;
+  } else {
+    const g = Math.round(80 + norm * 175);
+    return `rgba(${Math.round(g*0.5)},${g},0,0.65)`;
+  }
+}
+
+function buildXTXTable() {
+  const flat = XTX.flat();
+  const minV = Math.min(...flat), maxV = Math.max(...flat);
+
+  let html = '<thead><tr><th></th>' + COL_SHORT.map(n=>`<th>${n}</th>`).join('') + '</tr></thead><tbody>';
+  for (let i = 0; i < 5; i++) {
+    html += `<tr><th style="font-weight:400;color:var(--muted);padding:4px 5px;text-align:right">${COL_SHORT[i]}</th>`;
+    for (let j = 0; j < 5; j++) {
+      const v = XTX[i][j];
+      const norm = (v - minV) / (maxV - minV);
+      const bg = interp(norm, i===j);
+      const disp = v > 999 ? (v/1000).toFixed(0)+'k' : v.toFixed(0);
+      html += `<td style="background:${bg}" onclick="showXTXDetail(${i},${j})">${disp}</td>`;
+    }
+    html += '</tr>';
+  }
+  html += '</tbody>';
+  document.getElementById('xtx-table').innerHTML = html;
+}
+
+function fillXTy() {
+  const formulas = ['&Sigma; 1&middot;y&#x1D56;', '&Sigma; wt&#x1D56;&middot;y&#x1D56;', '&Sigma; hand&#x1D56;&middot;y&#x1D56;', '&Sigma; foot&#x1D56;&middot;y&#x1D56;', '&Sigma; ws&#x1D56;&middot;y&#x1D56;'];
+  const meanings = ['anchors &beta;&#x2080; — sum of all heights', 'weight &times; height, summed', 'hand &times; height, summed', 'foot &times; height, summed', 'wingspan &times; height, summed'];
+  const cls      = ['col0','col1','col2','col3','col4'];
+  const fmt      = v => v > 9999 ? (v/1000).toFixed(1)+'k' : v.toFixed(0);
+
+  document.getElementById('xty-vec').innerHTML =
+    XTy.map((v,i) =>
+      `<div class="xty-row">
+        <span class="xty-formula ${cls[i]}">${formulas[i]}</span>
+        <span class="xty-val">${fmt(v)}</span>
+        <span class="xty-meaning">${meanings[i]}</span>
+      </div>`).join('');
+
+  const vars = ['Weight','Hand','Foot','Wingspan'];
+  const vcls = ['col1','col2','col3','col4'];
+  document.getElementById('eq-cond-list').innerHTML =
+    vars.map((n,i) =>
+      `<div class="eq-cond-row">
+        <span class="mat-cell ${vcls[i]}" style="min-width:56px;font-size:0.68rem">${n} row</span>
+        <span style="color:var(--muted)">&#x3A3; ${n.toLowerCase()}&#x1D56;&middot;ŷ&#x1D56; = <span style="color:var(--accent2)">${fmt(XTy[i+1])}</span></span>
+      </div>`).join('');
+}
+
+function showXTXDetail(i, j) {
+  const v = XTX[i][j];
+  const ni = COL_NAMES[i], nj = COL_NAMES[j];
+  let interp, formula;
+
+  if (i === j) {
+    interp = `<strong style="color:var(--accent)">Diagonal entry</strong> &mdash; sum of squares of the <em>${ni}</em> column across all 60 people. Measures how much spread / variation that variable has.`;
+    formula = `&Sigma; (${ni})<sup>2</sup> = ${v.toFixed(1)}`;
+  } else {
+    interp = `<strong style="color:var(--accent2)">Off-diagonal entry</strong> &mdash; sum of cross-products between <em>${ni}</em> and <em>${nj}</em>. A large value means these two variables tend to move together across the dataset.`;
+    formula = `&Sigma; (${ni}) &times; (${nj}) = ${v.toFixed(1)}`;
+  }
+
+  document.getElementById('xtx-detail').innerHTML =
+    `<div>${interp}</div><div class="formula">${formula}</div>`;
+}
+
+// ══════════════════════════════════════════════════
+// PREDICT
+// ══════════════════════════════════════════════════
+let lastPrediction = null;
+
+function runPredict() {
+  const w  = parseFloat(document.getElementById('in-weight').value);
+  const h  = parseFloat(document.getElementById('in-hand').value);
+  const f  = parseFloat(document.getElementById('in-foot').value);
+  const ws = parseFloat(document.getElementById('in-wingspan').value);
+  if ([w,h,f,ws].some(isNaN)) { alert('Please fill in all four measurements.'); return; }
+  const yhat = predict(w,h,f,ws);
+  lastPrediction = yhat;
+  document.getElementById('res-cm').textContent = yhat.toFixed(1) + ' cm';
+  document.getElementById('res-ft').textContent = cmToFtIn(yhat);
+  const eq = document.getElementById('res-eq');
+  eq.style.display = 'block';
+  eq.textContent = `${BETA[0].toFixed(2)} + ${BETA[1].toFixed(3)}×${w} + ${BETA[2].toFixed(3)}×${h} + ${BETA[3].toFixed(3)}×${f} + ${BETA[4].toFixed(3)}×${ws}`;
+  document.getElementById('in-actual').value = '';
+  document.getElementById('residual-display').innerHTML = '';
+}
+
+function calcResidual() {
+  if (!lastPrediction) return;
+  const actual = parseFloat(document.getElementById('in-actual').value);
+  if (isNaN(actual)) return;
+  const res = actual - lastPrediction;
+  const cls = res >= 0 ? 'pos' : 'neg';
+  document.getElementById('residual-display').innerHTML =
+    `<div style="display:flex;flex-direction:column;gap:0.35rem">
+      <div class="res-val">Residual = <span class="${cls}">${res >= 0?'+':''}${res.toFixed(1)} cm</span></div>
+      <div class="muted">${Math.abs(res)<3?'Excellent fit.':Math.abs(res)<6?'Good estimate.':'Larger error — possible outlier or measurement issue.'}</div>
+      <button class="add-vol-btn" style="width:fit-content" onclick="addVolunteer(${actual})">Add to Results Chart &#8594;</button>
+    </div>`;
+}
+
+const volunteers = [];
+function addVolunteer(actual) {
+  if (!lastPrediction) return;
+  volunteers.push({ actual, predicted: lastPrediction });
+  drawChart();
+  document.getElementById('residual-display').innerHTML += '<div class="muted" style="margin-top:0.3rem">Added to results chart.</div>';
+  goTo(5);
+}
+
+// ══════════════════════════════════════════════════
+// SCATTER CHART
+// ══════════════════════════════════════════════════
+function drawChart() {
+  const canvas = document.getElementById('scatter-chart');
+  const W = canvas.clientWidth || 640, H = 360;
+  canvas.width = W * window.devicePixelRatio;
+  canvas.height = H * window.devicePixelRatio;
+  const ctx = canvas.getContext('2d');
+  ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
+  const pad = { l:52, r:20, t:16, b:44 };
+  const cw = W-pad.l-pad.r, ch = H-pad.t-pad.b;
+  const allP = RAW.map(d=>predict(d[1],d[2],d[3],d[4]));
+  const allA = RAW.map(d=>d[0]);
+  const minV = Math.min(...allP,...allA,150)-4;
+  const maxV = Math.max(...allP,...allA,200)+4;
+  const px = v => pad.l+(v-minV)/(maxV-minV)*cw;
+  const py = v => pad.t+(1-(v-minV)/(maxV-minV))*ch;
+  // grid
+  ctx.strokeStyle='rgba(0,229,255,0.06)'; ctx.lineWidth=1;
+  for (let v=Math.ceil(minV/10)*10; v<=maxV; v+=10) {
+    ctx.beginPath(); ctx.moveTo(pad.l,py(v)); ctx.lineTo(pad.l+cw,py(v)); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(px(v),pad.t); ctx.lineTo(px(v),pad.t+ch); ctx.stroke();
+  }
+  // axes
+  ctx.strokeStyle='rgba(0,229,255,0.4)'; ctx.lineWidth=1.5;
+  ctx.beginPath(); ctx.moveTo(pad.l,pad.t); ctx.lineTo(pad.l,pad.t+ch); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(pad.l,pad.t+ch); ctx.lineTo(pad.l+cw,pad.t+ch); ctx.stroke();
+  // labels
+  ctx.fillStyle='rgba(120,153,187,0.9)'; ctx.font='11px "Fira Code"'; ctx.textAlign='center';
+  ctx.fillText('Predicted Height (cm)', pad.l+cw/2, H-8);
+  ctx.save(); ctx.translate(14,pad.t+ch/2); ctx.rotate(-Math.PI/2);
+  ctx.fillText('Actual Height (cm)',0,0); ctx.restore();
+  ctx.font='10px "Fira Code"'; ctx.fillStyle='rgba(120,153,187,0.7)'; ctx.textAlign='right';
+  for (let v=Math.ceil(minV/10)*10; v<=maxV; v+=10) ctx.fillText(v,pad.l-4,py(v)+3);
+  ctx.textAlign='center';
+  for (let v=Math.ceil(minV/10)*10; v<=maxV; v+=10) ctx.fillText(v,px(v),pad.t+ch+14);
+  // perfect line
+  ctx.strokeStyle='rgba(255,255,255,0.2)'; ctx.lineWidth=1.5; ctx.setLineDash([6,4]);
+  ctx.beginPath(); ctx.moveTo(px(minV),py(minV)); ctx.lineTo(px(maxV),py(maxV)); ctx.stroke();
+  ctx.setLineDash([]);
+  // training points
+  RAW.forEach(d => {
+    ctx.beginPath(); ctx.arc(px(predict(d[1],d[2],d[3],d[4])),py(d[0]),5,0,Math.PI*2);
+    ctx.fillStyle='rgba(0,229,255,0.7)'; ctx.fill();
+    ctx.strokeStyle='rgba(0,229,255,0.9)'; ctx.lineWidth=1; ctx.stroke();
+  });
+  // volunteer points
+  volunteers.forEach(v => {
+    ctx.beginPath(); ctx.arc(px(v.predicted),py(v.actual),7,0,Math.PI*2);
+    ctx.fillStyle='rgba(184,255,71,0.85)'; ctx.fill();
+    ctx.strokeStyle='#b8ff47'; ctx.lineWidth=1.5; ctx.stroke();
+  });
+  // stats
+  const R2 = r2();
+  const mae = RAW.reduce((s,d)=>s+Math.abs(d[0]-predict(d[1],d[2],d[3],d[4])),0)/RAW.length;
+  document.getElementById('stats-row').innerHTML = `
+    <div class="stat-card"><div class="stat-val">${R2.toFixed(4)}</div><div class="stat-label">R&sup2;</div></div>
+    <div class="stat-card"><div class="stat-val">${mae.toFixed(1)} cm</div><div class="stat-label">Mean Absolute Error</div></div>
+    <div class="stat-card"><div class="stat-val">${RAW.length}</div><div class="stat-label">Training Points</div></div>
+    <div class="stat-card"><div class="stat-val">${volunteers.length}</div><div class="stat-label">Live Volunteers</div></div>`;
+}
+
+// ══════════════════════════════════════════════════
+// NAVIGATION
+// ══════════════════════════════════════════════════
+const SECTIONS = ['home','model','deriv','math','predict','results'];
+let current = 0;
+function goTo(idx) {
+  idx = Math.max(0, Math.min(SECTIONS.length-1, idx));
+  document.getElementById('s-'+SECTIONS[current]).classList.remove('active');
+  document.querySelectorAll('.nav-btn')[current].classList.remove('active');
+  current = idx;
+  document.getElementById('s-'+SECTIONS[current]).classList.add('active');
+  document.querySelectorAll('.nav-btn')[current].classList.add('active');
+  if (current === 5) drawChart();
+}
+document.addEventListener('keydown', e => {
+  if (e.key==='ArrowRight'||e.key==='ArrowDown') goTo(current+1);
+  if (e.key==='ArrowLeft' ||e.key==='ArrowUp')   goTo(current-1);
+});
+
+// ══════════════════════════════════════════════════
+// INIT
+// ══════════════════════════════════════════════════
+fillBetaGrid();
+fillMatrix();
+fillXTy();
+buildXTXTable();
+document.getElementById('n-count').textContent  = RAW.length;
+document.getElementById('train-n').textContent  = RAW.length;
+</script>
+</body>
+</html>
